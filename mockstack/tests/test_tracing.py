@@ -508,7 +508,9 @@ def test_traced_request_spans(tmp_path, opentelemetry, spans, traceparent):
     )
 
     top = "caller" if traceparent else None
-    expected = sorted(([name, top if parent == TOP else parent] for name, parent in spans), key=lambda pair: pair[0])
+    # Sorted by name while still (name, parent) pairs: a row holds a name and a parent that
+    # may be None, so a key that reads a row's first item is not known to be sortable.
+    expected = [[name, top if parent == TOP else parent] for name, parent in sorted(spans, key=lambda span: span[0])]
     assert result.returncode == 0, result.stderr
     # FastAPI logs a failed automatic configuration as a warning instead of failing startup.
     assert "automatic telemetry" not in result.stderr
